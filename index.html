@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=375, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>TRC20 钱包</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'wallet-black': '#000000',
+                        'wallet-dark': '#1A1A1A',
+                        'wallet-blue': '#1A73E8',
+                        'wallet-blue-solid': '#1A6EE8',
+                        'wallet-green': '#00D4AA',
+                        'wallet-red': '#FF4757',
+                        'wallet-gray': '#909090',
+                        'wallet-lightgray': '#E0E0E0',
+                    },
+                    fontFamily: {
+                        'pingfang': ['PingFang SC', 'Helvetica Neue', 'Arial', 'sans-serif'],
+                    }
+                }
+            }
+        }
+        // 眼睛切换余额隐藏
+        (function(){
+            const eye = document.getElementById('eyeToggle');
+            const bal = document.getElementById('balanceAmount');
+            const amts = document.querySelectorAll('.token-amount');
+            const usds = document.querySelectorAll('.token-usd');
+            if(!eye) return;
+            let hidden = false;
+            eye.style.cursor = 'pointer';
+            eye.addEventListener('click', function(){
+                hidden = !hidden;
+                if(bal){
+                    bal.textContent = hidden ? '$**********' : '$50,009,117.90';
+                }
+                amts.forEach(function(el){
+                    const v = el.getAttribute('data-value') || '';
+                    const len = v.replace(/[.,]/g,'').length;
+                    el.textContent = hidden ? '*'.repeat(Math.max(4, len)) : v;
+                });
+                usds.forEach(function(el){
+                    const v = el.getAttribute('data-value') || '';
+                    el.textContent = hidden ? '≈ $****' : v;
+                });
+            });
+        })();
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'PingFang SC', 'Helvetica Neue', 'Arial', sans-serif;
+            background: #000000;
+            color: #FFFFFF;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+        .phone-container {
+            max-width: 375px;
+            margin: 0 auto;
+            min-height: 100vh;
+            position: relative;
+            background: #000000;
+        }
+        /* 蓝色余额卡片 - 实色背景 */
+        .balance-card {
+            background: #1A6EE8;
+            border-radius: 12px;
+            margin: 8px 16px 20px;
+            padding: 14px 16px 16px;
+            position: relative;
+        }
+        .action-btn {
+            background: #1F1F1F;
+            border-radius: 10px;
+            padding: 14px 0 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            flex: 1;
+        }
+        .token-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px;
+        }
+        .scroll-area {
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: 70px;
+        }
+        .scroll-area::-webkit-scrollbar { display: none; }
+        /* 底部导航栏 */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 375px;
+            background: #0A0A0A;
+            border-top: 1px solid #1A1A1A;
+            padding: 8px 0 14px;
+            z-index: 50;
+        }
+        .tab-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            flex: 1;
+            color: #6B6B6B;
+            font-size: 11px;
+        }
+        .tab-item.active {
+            color: #1A6EE8;
+        }
+    </style>
+</head>
+<body>
+    <div class="phone-container">
+        <div class="scroll-area">
+            <!-- 顶部第一行：汉堡菜单 + 绿点 + 搜索 + 兑换 + 扫码 -->
+            <div class="flex items-center justify-between px-4 py-3">
+                <div class="flex items-center gap-2">
+                    <!-- 汉堡菜单 -->
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round">
+                        <line x1="3" y1="6" x2="21" y2="6"/>
+                        <line x1="3" y1="12" x2="21" y2="12"/>
+                        <line x1="3" y1="18" x2="21" y2="18"/>
+                    </svg>
+                    <!-- 绿点 -->
+                    <div class="w-2.5 h-2.5 rounded-full bg-wallet-green"></div>
+                </div>
+                <div class="flex items-center gap-5">
+                    <!-- 搜索 -->
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="7"/>
+                        <line x1="16.5" y1="16.5" x2="21" y2="21"/>
+                    </svg>
+                    <!-- 兑换/交换 -->
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="6" width="14" height="12" rx="2"/>
+                        <text x="9" y="14.5" fill="white" stroke="none" font-size="7" font-weight="bold" text-anchor="middle">$</text>
+                        <path d="M16 10l4 2-4 2"/>
+                        <line x1="9" y1="12" x2="18" y2="12"/>
+                    </svg>
+                    <!-- 扫码框 -->
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 7V5a2 2 0 012-2h2"/>
+                        <path d="M17 3h2a2 2 0 012 2v2"/>
+                        <path d="M21 17v2a2 2 0 01-2 2h-2"/>
+                        <path d="M7 21H5a2 2 0 01-2-2v-2"/>
+                        <line x1="3" y1="12" x2="21" y2="12"/>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- 蓝色余额卡片 -->
+            <div class="balance-card">
+                <!-- 顶部: 1 + 复制图标 + 右侧三点 -->
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-white text-sm">1</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2"/>
+                            <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+                        </svg>
+                    </div>
+                    <!-- 三点菜单 -->
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="white">
+                        <circle cx="5" cy="12" r="1.5"/>
+                        <circle cx="12" cy="12" r="1.5"/>
+                        <circle cx="19" cy="12" r="1.5"/>
+                    </svg>
+                </div>
+                <!-- 余额数字 - 纯白色 + 眼睛切换 -->
+                <div class="flex items-center gap-1.5 mt-1">
+                    <span id="balanceAmount" class="text-white text-3xl font-bold">$50,009,117.90</span>
+                    <svg id="eyeToggle" class="ml-1 cursor-pointer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                </div>
+                <!-- 右侧发送箭头 -->
+                <div class="absolute right-4" style="top: 50%; transform: translateY(-30%);">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="22" y1="2" x2="11" y2="13"/>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- 操作按钮行 - 4个矩形按钮（TRC20钱包标准图标） -->
+            <div class="flex items-center gap-3 px-4 mb-6">
+                <!-- 转账 - 向上箭头+底线（发送） -->
+                <div class="action-btn">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="12" y1="19" x2="12" y2="5"/>
+                        <polyline points="5 12 12 5 19 12"/>
+                        <line x1="4" y1="21" x2="20" y2="21"/>
+                    </svg>
+                    <span class="text-white text-xs">转账</span>
+                </div>
+                <!-- 收款 - 向下箭头+顶线（接收） -->
+                <div class="action-btn">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="12" y1="5" x2="12" y2="19"/>
+                        <polyline points="19 12 12 19 5 12"/>
+                        <line x1="4" y1="3" x2="20" y2="3"/>
+                    </svg>
+                    <span class="text-white text-xs">收款</span>
+                </div>
+                <!-- 资源 - 菱形（TRON Energy/Bandwidth） -->
+                <div class="action-btn">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="12,2 22,12 12,22 2,12"/>
+                    </svg>
+                    <span class="text-white text-xs">资源</span>
+                </div>
+                <!-- 更多工具 - 九宫格圆点 -->
+                <div class="action-btn">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                        <circle cx="7" cy="7" r="2.5" fill="white"/>
+                        <circle cx="17" cy="7" r="2.5" fill="white"/>
+                        <circle cx="7" cy="17" r="2.5" fill="white"/>
+                        <circle cx="17" cy="17" r="2.5" fill="white"/>
+                        <circle cx="12" cy="12" r="2.5" fill="white"/>
+                        <circle cx="7" cy="12" r="2.5" fill="white"/>
+                        <circle cx="17" cy="12" r="2.5" fill="white"/>
+                        <circle cx="12" cy="7" r="2.5" fill="white"/>
+                        <circle cx="12" cy="17" r="2.5" fill="white"/>
+                    </svg>
+                    <span class="text-white text-xs">更多工具</span>
+                </div>
+            </div>
+
+            <!-- 资产/授权切换 + 加号 -->
+            <div class="flex items-center justify-between px-4 mb-2">
+                <div class="flex items-center gap-4">
+                    <div class="flex items-center gap-1 pb-1" style="border-bottom: 2px solid white;">
+                        <span class="text-white text-sm font-medium">资产</span>
+                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                            <polyline points="6 9 12 15 18 9"/>
+                        </svg>
+                    </div>
+                    <span class="text-wallet-gray text-sm">授权</span>
+                </div>
+                <!-- 加号 -->
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="12" y1="8" x2="12" y2="16"/>
+                    <line x1="8" y1="12" x2="16" y2="12"/>
+                </svg>
+            </div>
+
+            <!-- 代币列表 -->
+            <div>
+                <!-- TRX -->
+                <div class="token-row">
+                    <div class="flex items-center gap-3">
+                        <!-- TRX官方logo -->
+                        <svg width="40" height="40" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+                            <g fill="none">
+                                <circle fill="#EF0027" cx="16" cy="16" r="16"/>
+                                <path d="M21.932 9.913L7.5 7.257l7.595 19.112 10.583-12.894-3.746-3.562zm-.232 1.17l2.208 2.099-6.038 1.093 3.83-3.192zm-5.142 2.973l-6.364-5.278 10.402 1.914-4.038 3.364zm-.453.934l-1.038 8.58L9.472 9.487l6.633 5.502zm.96.455l6.687-1.21-7.67 9.343.983-8.133z" fill="#FFF"/>
+                            </g>
+                        </svg>
+                        <div class="flex flex-col">
+                            <span class="text-white text-base font-medium">TRX</span>
+                            <div class="flex items-center gap-1.5 mt-0.5">
+                                <span class="text-wallet-gray text-xs">$0.3192</span>
+                                <span class="text-wallet-red text-xs">-1.32%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex flex-col items-end">
+                        <span class="text-white text-base font-medium token-amount" data-value="338.00">338.00</span>
+                        <span class="text-wallet-gray text-xs mt-0.5 token-usd" data-value="≈ $107.90">≈ $107.90</span>
+                    </div>
+                </div>
+
+                <!-- USDT -->
+                <div class="token-row">
+                    <div class="flex items-center gap-3">
+                        <!-- USDT官方logo -->
+                        <svg width="40" height="40" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+                            <g fill="none" fill-rule="evenodd">
+                                <circle cx="16" cy="16" r="16" fill="#26A17B"/>
+                                <path fill="#FFF" d="M17.922 17.383v-.002c-.11.008-.677.042-1.942.042-1.01 0-1.721-.03-1.971-.042v.003c-3.888-.171-6.79-.848-6.79-1.658 0-.809 2.902-1.486 6.79-1.66v2.644c.254.018.982.061 1.988.061 1.207 0 1.812-.05 1.925-.06v-2.643c3.88.173 6.775.85 6.775 1.658 0 .81-2.895 1.485-6.775 1.657m0-3.59v-2.366h5.414V7.819H8.595v3.608h5.414v2.365c-4.4.202-7.709 1.074-7.709 2.118 0 1.044 3.309 1.915 7.709 2.118v7.582h3.913v-7.584c4.393-.202 7.694-1.073 7.694-2.116 0-1.043-3.301-1.914-7.694-2.117"/>
+                            </g>
+                        </svg>
+                        <div class="flex flex-col">
+                            <span class="text-white text-base font-medium">USDT</span>
+                            <div class="flex items-center gap-1.5 mt-0.5">
+                                <span class="text-wallet-gray text-xs">$1.0000</span>
+                                <span class="text-wallet-gray text-xs">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex flex-col items-end">
+                        <span class="text-white text-base font-medium token-amount" data-value="50,009,009.00">50,009,009.00</span>
+                        <span class="text-wallet-gray text-xs mt-0.5 token-usd" data-value="≈ $50,009,009.00">≈ $50,009,009.00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 底部导航栏 -->
+        <div class="bottom-nav">
+            <div class="flex items-center justify-around">
+                <!-- 资产 (选中态) -->
+                <div class="tab-item active">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+                    </svg>
+                    <span>资产</span>
+                </div>
+                <!-- 行情 -->
+                <div class="tab-item">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                    </svg>
+                    <span>行情</span>
+                </div>
+                <!-- 交易 -->
+                <div class="tab-item">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="6" cy="6" r="3"/>
+                        <circle cx="18" cy="18" r="3"/>
+                        <path d="M9 6h6a3 3 0 013 3v0a3 3 0 01-3 3H9a3 3 0 00-3 3v0a3 3 0 003 3"/>
+                    </svg>
+                    <span>交易</span>
+                </div>
+                <!-- 发现 -->
+                <div class="tab-item">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="2" y1="12" x2="22" y2="12"/>
+                        <path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/>
+                    </svg>
+                    <span>发现</span>
+                </div>
+                <!-- 我的 -->
+                <div class="tab-item">
+                    <div class="relative">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+                            <circle cx="12" cy="7" r="4"/>
+                        </svg>
+                        <div class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-wallet-red"></div>
+                    </div>
+                    <span>我的</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
